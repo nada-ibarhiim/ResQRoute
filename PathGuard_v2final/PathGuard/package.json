@@ -4,7 +4,6 @@
   "description": "PathGuard: Proactive Side-Bay Corridor Reservation & 3D Clinical Delivery Simulator for Hospital Robots",
   "author": "Nada Ibrahim Sayed, Innovation University",
   "license": "MIT",
-  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
