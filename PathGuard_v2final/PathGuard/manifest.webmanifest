@@ -1,0 +1,16 @@
+{
+  "name": "PathGuard: Hospital Robot Lab",
+  "short_name": "PathGuard",
+  "description": "Proactive corridor reservation and 3D hospital delivery simulation for autonomous clinical robots.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#150f2e",
+  "theme_color": "#150f2e",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

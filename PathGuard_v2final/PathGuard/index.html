@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150f2e">
+  <title>PathGuard: Hospital Robot Lab</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a href="#top" class="nav-brand">
+        <img src="favicon.svg" alt="PathGuard logo">
+        <span data-i18n="navBrand">PathGuard</span>
+      </a>
+      <div class="nav-links">
+        <a href="#app" data-i18n="nav3d">3D Delivery &amp; Twin</a>
+        <a href="#lab" data-i18n="navLab">Experiments</a>
+        <a href="#charts" data-i18n="navCharts">Analytics</a>
+        <a href="#prototype" data-i18n="navProto">Hardware Prototype</a>
+        <a href="#data" data-i18n="navData">Trial Data</a>
+        <a href="#method" data-i18n="navMethod">Method</a>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button id="lang-en" class="on" type="button">EN</button>
+          <button id="lang-ar" type="button">AR</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="page hero" id="top">
+    <span class="eyebrow" data-i18n="badge">Hospital Corridor Coordination Research</span>
+    <h1 data-i18n="heroTitle">PathGuard: hospital robots that yield before the corridor jams</h1>
+    <p data-i18n="heroSub">Two delivery robots meeting in a one-robot-wide corridor can delay urgent medicine. PathGuard makes the non-urgent robot wait in a side bay before they meet.</p>
+    <p data-i18n="heroNote">Switch between the 10-step 3D clinical delivery workflow and the live 3D PathGuard corridor twin, or explore Monte Carlo experiments below.</p>
+    <div class="hero-actions">
+      <button type="button" class="primary-cta" onclick="window.PathGuardScene?.setMode('twin');document.getElementById('app').scrollIntoView({behavior:'smooth'})" data-i18n="cta3d">Launch 3D Corridor Twin</button>
+      <button type="button" onclick="document.getElementById('lab').scrollIntoView({behavior:'smooth'})" data-i18n="ctaLab">Run Live Experiments</button>
+    </div>
+  </header>
+
+  <section id="app" aria-label="3D Hospital Robot Simulation">
+    <div class="stage-top">
+      <div class="mode-tabs" role="tablist" aria-label="3D View Mode">
+        <button type="button" data-scene-mode="story" class="on" data-i18n="modeStory">Clinical Story (10 Steps)</button>
+        <button type="button" data-scene-mode="twin" data-i18n="modeTwin">Live 3D Corridor Twin</button>
+      </div>
+      <div class="mode-tabs">
+        <button type="button" data-cam="follow" class="on" data-i18n="camFollow">Cinematic</button>
+        <button type="button" data-cam="eye" data-i18n="camEye">Robot view</button>
+        <button type="button" data-cam="free" data-i18n="camFree">Orbit (drag)</button>
+        <button type="button" id="fullscreen-3d" data-i18n="btnFullscreen">Fullscreen</button>
+      </div>
+    </div>
+
+    <div id="view">
+      <div id="cap" aria-live="polite">
+        <h1 id="title"></h1>
+        <p id="text"></p>
+      </div>
+    </div>
+
+    <div id="bar">
+      <div id="steps"></div>
+      <button type="button" id="play" data-i18n="btnPause">Pause</button>
+      <button type="button" id="next" data-i18n="btnNext">Next step</button>
+      <button type="button" id="auto" data-i18n="btnStopEach">Stop after each step</button>
+      <button type="button" id="confirm" data-i18n="btnConfirm">Confirm patient ID</button>
+    </div>
+  </section>
+
+  <main class="page">
+    <section id="lab" class="section-card">
+      <h2 data-i18n="labTitle">Live experiments &amp; corridor replay</h2>
+      <p class="section-desc" data-i18n="labDesc">Pick a scenario preset, yielding policy, and trial seed. Any parameter change immediately recomputes all Monte Carlo trials and updates the 2D/3D replay.</p>
+
+      <div class="ctl" id="exps"></div>
+
+      <div class="ctl">
+        <label><span data-i18n="lblPolicy">Policy</span> <select id="policy"></select></label>
+        <label><span data-i18n="lblSeed">Trial</span> <input id="seed" type="number" value="1" min="1"></label>
+        <label>
+          <span data-i18n="lblSpeed">Replay speed</span>
+          <select id="speed">
+            <option value="3" data-i18n="speedSlow">Slow (3×)</option>
+            <option value="7" selected data-i18n="speedNormal">Normal (7×)</option>
+            <option value="20" data-i18n="speedFast">Fast (20×)</option>
+          </select>
+        </label>
+        <button type="button" id="again" data-i18n="btnReplay">Replay</button>
+        <button type="button" id="sync3d" class="primary-cta" data-i18n="btnSync3d">Watch in 3D Twin</button>
+      </div>
+
+      <canvas id="plan" width="900" height="360" aria-label="Floor plan replay"></canvas>
+
+      <div class="replay-bar">
+        <button type="button" id="play2d" class="on" data-i18n="btnPlayPause2d">Pause 2D</button>
+        <input id="scrubber" type="range" min="0" max="100" value="0" aria-label="Replay timeline scrubber">
+      </div>
+
+      <p id="trial" aria-live="polite"></p>
+
+      <div class="ctl">
+        <label><span data-i18n="lblRate">People rate</span> <input id="rate" type="number" step="0.01" min="0" max="0.4"></label>
+        <label><span data-i18n="lblNoise">Position error (m)</span> <input id="noise" type="number" step="0.5" min="0" max="8"></label>
+        <label><span data-i18n="lblDrop">Outage chance</span> <input id="drop" type="number" step="0.02" min="0" max="0.3"></label>
+        <label>
+          <span data-i18n="lblTrials">Trials</span>
+          <select id="n">
+            <option>200</option>
+            <option selected>1000</option>
+            <option>3000</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title" data-i18n="kpiUrgentTitle">PathGuard Urgent Mean Delay</div>
+          <div class="kpi-value" id="kpi-urgent-val">—</div>
+          <div class="kpi-sub" id="kpi-urgent-sub">—</div>
+        </div>
+        <div class="kpi-card pink">
+          <div class="kpi-title" data-i18n="kpiP95Title">PathGuard Safe P95 Tail</div>
+          <div class="kpi-value" id="kpi-p95-val">—</div>
+          <div class="kpi-sub" id="kpi-p95-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title" data-i18n="kpiConflictTitle">Head-On Conflicts Avoided</div>
+          <div class="kpi-value" id="kpi-conflict-val">—</div>
+          <div class="kpi-sub" id="kpi-conflict-sub">—</div>
+        </div>
+        <div class="kpi-card pink">
+          <div class="kpi-title" data-i18n="kpiNormalTitle">Normal Robot Added Delay</div>
+          <div class="kpi-value" id="kpi-normal-val">—</div>
+          <div class="kpi-sub" id="kpi-normal-sub">—</div>
+        </div>
+      </div>
+
+      <div class="tw"><table id="res"></table></div>
+    </section>
+
+    <section id="charts" class="section-card">
+      <h2 data-i18n="chartsTitle">Statistical performance analytics</h2>
+      <p class="section-desc" data-i18n="chartsDesc">Live Monte Carlo comparison computed directly in your browser across all trials for the current scenario parameters.</p>
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3 data-i18n="chart1Title">Urgent Mean Delay &amp; P95 Tail Latency (s)</h3>
+          <canvas id="chart-delay" aria-label="Urgent Delay and P95 Chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3 data-i18n="chart2Title">Runs with Head-On Corridor Meeting (%)</h3>
+          <canvas id="chart-conflict" aria-label="Head-on Conflict Rate Chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3 data-i18n="chart3Title">Urgent Delay Cumulative Distribution (CDF)</h3>
+          <canvas id="chart-dist" aria-label="Urgent Delay Cumulative Distribution"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="prototype" class="section-card">
+      <h2 data-i18n="protoTitle">Integrated Hardware Prototype (ESP32 + WebSerial)</h2>
+      <p class="section-desc" data-i18n="protoDesc">Flash our C++ ESP-NOW firmware onto two ESP32 robots for a real physical demo, or run the Virtual ESP32 Emulator below to test the exact 115200-baud WebSerial protocol synced with the 3D Corridor Twin.</p>
+
+      <div class="ctl">
+        <button type="button" id="hw-virtual-btn" class="primary-cta">Run Virtual ESP32 Prototype</button>
+        <button type="button" id="hw-connect-btn">Connect ESP32 (WebSerial USB)</button>
+        <a href="hardware/pathguard_robot.ino" download="pathguard_robot.ino"><button type="button">Download ESP32 Firmware (.ino)</button></a>
+        <span class="proto-status-pill" id="hw-conn-badge">Standby</span>
+      </div>
+
+      <div class="proto-grid">
+        <div>
+          <h3>Dual-Robot Chest OLED &amp; Live Telemetry</h3>
+          <div class="oled-pair">
+            <div class="oled-screen urgent">
+              <div class="oled-label">ROBOT U (URGENT • ESP32)</div>
+              <div class="oled-pos" id="oled-u-pos">0.0 m</div>
+              <div class="oled-state" id="oled-u-state">IDLE</div>
+            </div>
+            <div class="oled-screen">
+              <div class="oled-label">ROBOT N (NORMAL • ESP32)</div>
+              <div class="oled-pos" id="oled-n-pos">30.0 m</div>
+              <div class="oled-state" id="oled-n-state">IDLE</div>
+            </div>
+          </div>
+
+          <div class="hw-telemetry-grid">
+            <div class="hw-stat"><span>HC-SR04 Ultrasonic (U)</span><strong id="hw-dist-u">200 cm</strong></div>
+            <div class="hw-stat"><span>Side-Bay Hold (N)</span><strong id="hw-bay-status">CLEAR</strong></div>
+            <div class="hw-stat"><span>ESP-NOW Telemetry Link</span><strong id="hw-link-status">ESP-NOW OK</strong></div>
+            <div class="hw-stat"><span>Motor PWM (U / N)</span><strong><span id="hw-pwm-u">0 / 0</span> | <span id="hw-pwm-n">0 / 0</span></strong></div>
+          </div>
+
+          <div class="ctl">
+            <button type="button" id="hw-ped-btn">Inject Pedestrian (18 cm)</button>
+            <button type="button" id="hw-outage-btn">Simulate Link Outage</button>
+            <button type="button" id="hw-confirm-btn">Confirm Patient ID</button>
+            <button type="button" id="hw-reset-btn">Reset Prototype</button>
+          </div>
+        </div>
+
+        <div class="wiring-box">
+          <h3>ESP32 Hardware Architecture &amp; Wiring Schematic</h3>
+          <svg viewBox="0 0 520 250" role="img" aria-label="ESP32 Wiring Diagram">
+            <rect x="8" y="8" width="504" height="234" rx="10" fill="#150f2e" stroke="#4a3b7e"/>
+            <!-- ESP32 Core -->
+            <rect x="195" y="55" width="130" height="140" rx="8" fill="#1b1238" stroke="#7b4fd6" stroke-width="2"/>
+            <text x="260" y="82" fill="#f3efff" font-size="13" font-weight="bold" text-anchor="middle">ESP32 DevKit V1</text>
+            <text x="260" y="102" fill="#6ff6ff" font-size="10" text-anchor="middle">PathGuard Safe Core</text>
+            <text x="260" y="120" fill="#c7a6ff" font-size="10" text-anchor="middle">ESP-NOW 2.4 GHz</text>
+            <text x="260" y="138" fill="#ff7ad9" font-size="10" text-anchor="middle">WebSerial 115200</text>
+            <text x="260" y="176" fill="#5dffb0" font-size="10" text-anchor="middle">GPIO 2: Bay LED</text>
+            <!-- Left Modules -->
+            <rect x="24" y="26" width="128" height="52" rx="6" fill="#2b1f55" stroke="#ff4fd8"/>
+            <text x="88" y="48" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L298N Motor Driver</text>
+            <text x="88" y="65" fill="#c7a6ff" font-size="9.5" text-anchor="middle">GPIO 25,26,27 | 14,12,13</text>
+            <line x1="152" y1="52" x2="195" y2="85" stroke="#ff4fd8" stroke-width="2"/>
+
+            <rect x="24" y="98" width="128" height="52" rx="6" fill="#2b1f55" stroke="#ffb347"/>
+            <text x="88" y="120" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">HC-SR04 Ultrasonic</text>
+            <text x="88" y="137" fill="#ffb347" font-size="9.5" text-anchor="middle">TRIG: 5 | ECHO: 18</text>
+            <line x1="152" y1="124" x2="195" y2="124" stroke="#ffb347" stroke-width="2"/>
+
+            <rect x="24" y="170" width="128" height="52" rx="6" fill="#2b1f55" stroke="#2bb3c0"/>
+            <text x="88" y="192" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">LM393 Wheel Encoder</text>
+            <text x="88" y="209" fill="#6ff6ff" font-size="9.5" text-anchor="middle">IRQ Pulse: GPIO 34</text>
+            <line x1="152" y1="196" x2="195" y2="165" stroke="#2bb3c0" stroke-width="2"/>
+
+            <!-- Right Modules -->
+            <rect x="368" y="26" width="128" height="52" rx="6" fill="#2b1f55" stroke="#6ff6ff"/>
+            <text x="432" y="48" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">0.96" OLED Chest UI</text>
+            <text x="432" y="65" fill="#6ff6ff" font-size="9.5" text-anchor="middle">I2C SDA: 21 | SCL: 22</text>
+            <line x1="325" y1="85" x2="368" y2="52" stroke="#6ff6ff" stroke-width="2"/>
+
+            <rect x="368" y="98" width="128" height="52" rx="6" fill="#2b1f55" stroke="#5dffb0"/>
+            <text x="432" y="120" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">Patient ID Button</text>
+            <text x="432" y="137" fill="#5dffb0" font-size="9.5" text-anchor="middle">GPIO 35 (Confirm)</text>
+            <line x1="325" y1="124" x2="368" y2="124" stroke="#5dffb0" stroke-width="2"/>
+
+            <rect x="368" y="170" width="128" height="52" rx="6" fill="#2b1f55" stroke="#ff4fd8"/>
+            <text x="432" y="192" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">WebSerial USB Link</text>
+            <text x="432" y="209" fill="#ff7ad9" font-size="9.5" text-anchor="middle">JSON @ 115200 baud</text>
+            <line x1="325" y1="165" x2="368" y2="196" stroke="#ff4fd8" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="proto-grid">
+        <div>
+          <h3>Live Serial Telemetry Console (115200 baud)</h3>
+          <textarea id="hw-log" readonly aria-label="WebSerial Hardware Log"></textarea>
+        </div>
+        <div>
+          <h3>Bill of Materials (Per Robot Unit • ~$37)</h3>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr><th>Component</th><th>Qty</th><th>Interface / Pins</th><th>Est. Cost</th></tr>
+              </thead>
+              <tbody id="hw-bom-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="data" class="section-card">
+      <h2 data-i18n="dataTitle">Trial data &amp; reproducibility export</h2>
+      <p id="note" class="section-desc"></p>
+      <textarea id="csv" readonly aria-label="CSV data"></textarea>
+      <div class="ctl">
+        <button type="button" id="copy" data-i18n="btnCopy">Copy CSV</button>
+        <button type="button" id="download-csv" data-i18n="btnDownloadCsv">Download CSV</button>
+        <button type="button" id="download-json" data-i18n="btnDownloadJson">Export JSON</button>
+        <button type="button" id="print-report" data-i18n="btnPrint">Print Report</button>
+      </div>
+    </section>
+
+    <section id="method" class="section-card">
+      <h2 data-i18n="methodTitle">Methodology, model formalization &amp; limits</h2>
+      <div class="method-grid">
+        <div class="method-card">
+          <h3>Physical Corridor Model</h3>
+          <p>30 m single-lane corridor with passing side bays at 10 m and 20 m, robot speed 1 m/s, randomized dispatch times (0–25 s), and stochastic pedestrian blockages (3–8 s duration).</p>
+          <code>Delay = T_corridor - T_solo</code>
+        </div>
+        <div class="method-card">
+          <h3>Baseline vs. Proactive Policies</h3>
+          <p><strong>No priority</strong>: 5 s deadlock wait then random back-off. <strong>Urgent first</strong>: reactive non-urgent back-off upon head-on encounter. <strong>PathGuard</strong>: proactive hold in side bay before meeting.</p>
+          <code>Hold if max(0, pos_N - 10 - est_U) &lt; 12</code>
+        </div>
+        <div class="method-card">
+          <h3>PathGuard Safe (Uncertainty Guard)</h3>
+          <p>Under telemetry outages (15 s link drops) and Gaussian localization noise, PathGuard Safe projects a worst-case urgent advance bound before releasing the side bay.</p>
+          <code>est_U = seen + (t - seenT) + 2*sigma</code>
+        </div>
+        <div class="method-card">
+          <h3>Simulation Scope &amp; Ethics</h3>
+          <p>All data is simulated using deterministic seeded Monte Carlo runs. No physical robot, clinical patient records, or hospital telemetry were used; human clearance distances were not modeled.</p>
+        </div>
+      </div>
+      <div class="author-footer">
+        <span>Nada Ibrahim Sayed — Innovation University</span>
+        <span>PathGuard v2.0 • 100% Offline-Ready Scientific Web Application</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="libs/three.min.js"></script>
+  <script src="libs/CopyShader.js"></script>
+  <script src="libs/LuminosityHighPassShader.js"></script>
+  <script src="libs/EffectComposer.js"></script>
+  <script src="libs/RenderPass.js"></script>
+  <script src="libs/ShaderPass.js"></script>
+  <script src="libs/UnrealBloomPass.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/hardware.js"></script>
+</body>
+</html>
